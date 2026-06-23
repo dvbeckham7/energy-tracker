@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="精力追踪">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1117">
+<meta name="format-detection" content="telephone=no">
+<title>⚡ 精力追踪</title>
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoi6J646Jqc6L275LmfIiwic2hvcnRfbmFtZSI6Iisgfuespui6kiIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjMGYxMTE3IiwidGhlbWVfY29sb3IiOiIjMGYxMTE3In0=">
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d28;--card2:#222636;--border:#2d3250;
+    --fg:#e8eaf0;--muted:#8a8fa8;--accent:#6c5ce7;--accent2:#a29bfe;
+    --green:#00cec9;--yellow:#fdcb6e;--orange:#e17055;--red:#d63031;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;background:var(--bg);color:var(--fg);line-height:1.5;overscroll-behavior:none;}
+
+  /* ===== 主屏打分 ===== */
+  .qp{padding:16px 16px calc(16px + var(--safe-b));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;}
+  .qp-hd{text-align:center;padding:12px 0 16px;}
+  .qp-hd .g{font-size:1.25rem;font-weight:800;}
+  .qp-hd .g span{background:linear-gradient(135deg,var(--accent2),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .qp-hd .sub{color:var(--muted);font-size:0.78rem;margin-top:3px;}
+  .qp-hd .streak{display:inline-flex;align-items:center;gap:3px;background:rgba(0,206,201,0.1);color:var(--green);padding:3px 12px;border-radius:16px;font-size:0.74rem;font-weight:700;margin-top:8px;}
+
+  /* 打分行 */
+  .srows{flex:1;display:flex;flex-direction:column;gap:8px;}
+  .sr{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:10px 12px;}
+  .sr-l{width:64px;font-size:0.8rem;color:var(--muted);font-weight:600;flex-shrink:0;}
+  .sr-l small{display:block;font-size:0.64rem;color:#3d4270;}
+  .sr-b{display:flex;gap:5px;flex:1;justify-content:flex-end;}
+  .sb{width:42px;height:42px;border-radius:10px;border:2.5px solid transparent;font-size:1.05rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;}
+  .sb:active{transform:scale(.88);}
+  .sb.sel{border-color:#fff;transform:scale(1.06);box-shadow:0 0 10px rgba(108,92,231,.25);}
+  .sb.lv1{background:var(--red);color:#fff;} .sb.lv2{background:var(--orange);color:#fff;}
+  .sb.lv3{background:var(--yellow);color:#1a1d28;} .sb.lv4{background:var(--green);color:#1a1d28;}
+  .sb.lv5{background:linear-gradient(135deg,#00b894,#00cec9);color:#fff;}
+
+  /* 习惯 */
+  .hb{margin-top:12px;}
+  .hb h4{font-size:0.78rem;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .hr{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-radius:10px;margin-bottom:4px;}
+  .hc{width:26px;height:26px;border-radius:7px;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+  .hc.done{background:var(--green);border-color:var(--green);}
+  .hc.done::after{content:'✓';color:#fff;font-size:.7rem;font-weight:700;}
+  .ht{font-size:.82rem;} .ht.done{text-decoration:line-through;color:var(--muted);}
+
+  /* 底部 */
+  .bb{display:flex;gap:8px;margin-top:16px;padding-top:10px;border-top:1px solid var(--border);}
+  .b-save{flex:1;padding:14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s;}
+  .b-save:active{transform:scale(.97);} .b-save.ok{background:var(--green);}
+  .b-det{padding:14px 18px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--fg);font-size:.85rem;font-weight:600;cursor:pointer;}
+
+  /* ===== 详情页 ===== */
+  .dv{display:none;} .dv.on{display:block;} .qp.off{display:none;}
+  .dv-hd{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10;}
+  .dv-bk{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--fg);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .dv-tt{font-size:.95rem;font-weight:700;}
+  .dv-tabs{display:flex;gap:2px;padding:6px 16px;overflow-x:auto;position:sticky;top:52px;background:var(--bg);z-index:9;}
+  .dt{padding:7px 14px;border-radius:7px;border:none;background:transparent;color:var(--muted);font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .dt.on{background:var(--accent);color:#fff;}
+  .dv-c{padding:0 16px 40px;}
+  .ds{display:none;} .ds.on{display:block;animation:fi .25s ease;}
+  @keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  .cd{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;}
+  .cd h3{font-size:.9rem;margin-bottom:8px;}
+
+  /* 热力图 */
+  .hmg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+  .hmc{aspect-ratio:1;border-radius:5px;background:var(--card2);}
+  .hmc[data-l="1"]{background:var(--red);} .hmc[data-l="2"]{background:var(--orange);}
+  .hmc[data-l="3"]{background:var(--yellow);} .hmc[data-l="4"]{background:var(--green);}
+  .hmc[data-l="5"]{background:#00b894;}
+  .hmc.today{outline:2px solid var(--accent2);outline-offset:1px;}
+
+  /* 周计划 */
+  .wb{margin-bottom:14px;}
+  .wb-h{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+  .wb-badge{padding:2px 8px;border-radius:10px;font-size:.68rem;font-weight:700;}
+  .wb-tt{font-size:.88rem;font-weight:700;}
+  .wd{display:flex;align-items:flex-start;gap:6px;padding:6px 8px;background:var(--card2);border-radius:7px;margin-bottom:3px;font-size:.78rem;}
+  .wd .dn{min-width:28px;font-size:.64rem;font-weight:700;padding:1px 5px;border-radius:4px;text-align:center;flex-shrink:0;margin-top:1px;}
+  .wd .dt2 small{color:var(--muted);font-size:.68rem;display:block;margin-top:1px;}
+
+  /* 成就 */
+  .ag{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+  .ai{background:var(--card2);border-radius:10px;padding:10px 4px;text-align:center;}
+  .ai.lk{opacity:.3;} .ai.ul{border:1px solid var(--accent);}
+  .ai-i{font-size:1.4rem;} .ai-n{font-size:.62rem;font-weight:700;margin-top:2px;}
+
+  /* 复盘 */
+  .rq{margin-bottom:10px;}
+  .rq label{font-size:.78rem;font-weight:600;display:block;margin-bottom:3px;}
+  .rq textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--fg);padding:8px;font-size:.82rem;resize:vertical;min-height:48px;}
+  .rq textarea:focus{outline:none;border-color:var(--accent);}
+  .btn-s{padding:9px 18px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-weight:600;font-size:.82rem;cursor:pointer;}
+
+  /* Toast */
+  .toast{position:fixed;bottom:calc(20px + var(--safe-b));left:50%;transform:translateX(-50%) translateY(50px);background:var(--green);color:#fff;padding:10px 24px;border-radius:12px;font-weight:700;font-size:.85rem;z-index:100;opacity:0;transition:all .3s;pointer-events:none;box-shadow:0 4px 16px rgba(0,206,201,.3);}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
+
+  /* 添加到主屏幕引导 */
+  .pwa-guide{
+    background:linear-gradient(135deg,rgba(108,92,231,.12),rgba(0,206,201,.08));
+    border:1px solid var(--accent);border-radius:14px;padding:16px;margin-bottom:16px;
+    display:none;
+  }
+  .pwa-guide h4{font-size:.9rem;margin-bottom:6px;color:var(--accent2);}
+  .pwa-guide p{font-size:.82rem;color:var(--muted);line-height:1.6;}
+  .pwa-guide .step{background:var(--card2);padding:8px 10px;border-radius:8px;margin-top:6px;font-size:.8rem;}
+  .pwa-guide .dismiss{float:right;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;}
+  @media(max-width:400px){.sb{width:36px;height:36px;font-size:.95rem;}.sr-l{width:52px;font-size:.74rem;}}
+</style>
+</head>
+<body>
+
+<div class="qp" id="qp">
+  <div class="qp-hd">
+    <div class="g">⚡ <span>精力打分</span></div>
+    <div class="sub" id="qDate"></div>
+    <div class="streak" id="qStreak"></div>
+  </div>
+
+  <!-- PWA引导 -->
+  <div class="pwa-guide" id="pwaGuide">
+    <button class="dismiss" onclick="document.getElementById('pwaGuide').style.display='none'">✕</button>
+    <h4>📌 添加到主屏幕，像App一样用</h4>
+    <div class="step">1. 点底部 <b>分享按钮 ⬆️</b></div>
+    <div class="step">2. 选 <b>「添加到主屏幕」</b></div>
+    <div class="step">3. 桌面出现 ⚡ 图标，点开即用，全屏无地址栏</div>
+  </div>
+
+  <div class="srows" id="srows"></div>
+
+  <div class="hb">
+    <h4>📌 今日习惯</h4>
+    <div id="hlist"></div>
+  </div>
+
+  <div class="bb">
+    <button class="b-save" id="bSave" onclick="saveQ()">保存</button>
+    <button class="b-det" onclick="openD()">详细 →</button>
+  </div>
+</div>
+
+<!-- 详情 -->
+<div class="dv" id="dv">
+  <div class="dv-hd">
+    <button class="dv-bk" onclick="closeD()">←</button>
+    <div class="dv-tt">四周精力系统优化</div>
+  </div>
+  <div class="dv-tabs">
+    <button class="dt on" data-t="plan">📋计划</button>
+    <button class="dt" data-t="heat">🗓️热力图</button>
+    <button class="dt" data-t="ach">🏆成就</button>
+    <button class="dt" data-t="rev">📝复盘</button>
+    <button class="dt" data-t="tips">💡坚持</button>
+  </div>
+  <div class="dv-c">
+    <div class="ds on" id="s-plan"></div>
+    <div class="ds" id="s-heat"></div>
+    <div class="ds" id="s-ach"></div>
+    <div class="ds" id="s-rev"></div>
+    <div class="ds" id="s-tips"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const START=new Date('2026-06-24');
+const SLOTS=[{l:'起床后',s:'醒后15min'},{l:'上午',s:'10:00'},{l:'午后',s:'14:00'},{l:'下午',s:'16:00'},{l:'傍晚',s:'18:00'},{l:'晚间',s:'21:00'}];
+const HABITS=['睡眠≥7h','高峰做要事','90min起身','消耗源已识别','微恢复仪式'];
+const WK=[
+  {t:'🔎 觉察期',s:'先量测 不自责',c:'#6c5ce7',b:'rgba(108,92,231,.15)',d:[
+    {t:'设4个闹钟打分(9/13/17/21)',n:'手机闹钟+备忘录'},
+    {t:'打分+记昨晚睡眠时长',n:'便签：睡Xh 醒后__'},
+    {t:'打分+睡眠+三餐后变化',n:'📍标饭后30min精力'},
+    {t:'打分+识别最大消耗源',n:'写一词：开会/刷手机'},
+    {t:'回顾5天圈出峰谷',n:'画曲线标峰谷'},
+    {t:'试做25min恢复仪式',n:'闭目+深呼吸+伸展'},
+    {t:'周复盘！确认下周方向',n:'最关键一天别跳过'}
+  ]},
+  {t:'⚙️ 调优期',s:'微调关键变量',c:'#00cec9',b:'rgba(0,206,201,.12)',d:[
+    {t:'睡眠锚点：固定起床±15min',n:'7:00起→23:30睡'},
+    {t:'高峰对齐：最难的→最高峰',n:'10-12点→深度工作'},
+    {t:'饮食调优：午餐减精制碳水',n:'白米饭→杂粮+蛋白'},
+    {t:'低谷利用：低谷做机械任务',n:'回邮件/整理/购买'},
+    {t:'微运动：90min起身5min',n:'振动提醒+便利贴'},
+    {t:'光照管理：醒后15min见光',n:'开窗/出门/拉窗帘'},
+    {t:'周复盘：哪个调整收益大？',n:'对比W1曲线'}
+  ]},
+  {t:'🛡️ 防御期',s:'守住精力边界',c:'#fdcb6e',b:'rgba(253,203,110,.12)',d:[
+    {t:'数字断舍离：3个无手机时段',n:'起床30min/深度90min/睡前60min'},
+    {t:'会议防御：对1个说不',n:'我需深度时间 能否异步？'},
+    {t:'情绪防火墙：写1个应对脚本',n:'下次对方X 我只需说Y'},
+    {t:'精力预算制：3要事+预估',n:'高耗能≤2件 排高峰'},
+    {t:'恢复升级：3min微+25min中',n:'低谷呼吸+午间冥想'},
+    {t:'社交审计：5人标充/放电型',n:'增1充电/减1放电'},
+    {t:'周复盘：3个防御成功+1薄弱',n:'守住=赚到'}
+  ]},
+  {t:'🔩 固化期',s:'好习惯自动驾驶',c:'#00b894',b:'rgba(0,184,148,.12)',d:[
+    {t:'习惯堆叠：3个好习惯绑锚点',n:'刷牙→拉窗帘 坐下→深度'},
+    {t:'环境设计：改造工位/卧室',n:'水杯桌上/手机远处/书枕边'},
+    {t:'if-then：写5条预案',n:'3点犯困→走5min非咖啡'},
+    {t:'精力节奏表：28天→1张图',n:'7天×4时段热力图'},
+    {t:'应急预案：3个破功SOP',n:'熬夜/出差/晚归→恢复'},
+    {t:'传授：讲给1个人听',n:'教是最好的学'},
+    {t:'终极复盘+精力宣言✨',n:'D1vsD28 写1页宣言'}
+  ]}
+];
+const ACH=[
+  {i:'📝',n:'量测起步',d:'第一次打分',c:s=>s.l>=1},
+  {i:'🔥',n:'三日不断',d:'连续3天',c:s=>s.s>=3},
+  {i:'🔎',n:'觉察者',d:'完成W1',c:s=>s.s>=7},
+  {i:'⚡',n:'满血时刻',d:'打到5分',c:s=>s.h5},
+  {i:'📝',n:'复盘先锋',d:'首次周复盘',c:s=>s.r>=1},
+  {i:'🌟',n:'五日连胜',d:'连续5天',c:s=>s.s>=5},
+  {i:'⚙️',n:'调优匠人',d:'完成W2',c:s=>s.s>=14},
+  {i:'📈',n:'精力攀升',d:'周均提升',c:s=>s.im},
+  {i:'🛡️',n:'边界守卫',d:'完成W3',c:s=>s.s>=21},
+  {i:'🏅',n:'全勤周',d:'一周全打卡',c:s=>s.pf},
+  {i:'🔩',n:'精力大师',d:'28天完成',c:s=>s.s>=28},
+  {i:'🎓',n:'传授者',d:'讲给他人',c:s=>s.mt},
+];
+
+// Storage
+function ld(){try{return JSON.parse(localStorage.getItem('ep3')||'{}')}catch{return{}}}
+function sv(d){localStorage.setItem('ep3',JSON.stringify(d))}
+function ts(){const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function dn(){return Math.min(28,Math.max(1,Math.floor((new Date()-START)/864e5)+1))}
+function wn(){return Math.min(4,Math.ceil(dn()/7))}
+
+// Is standalone (PWA mode)
+function isStandalone(){return window.navigator.standalone===true||window.matchMedia('(display-mode:standalone)').matches}
+
+// Render Quick Panel
+function rQP(){
+  const d=ld(),t=ts(),td=d.logs?.[t]||{e:{},h:[]};
+  document.getElementById('qDate').textContent=t+' · Day '+dn();
+  const sk=calcS(d);
+  document.getElementById('qStreak').innerHTML=sk>0?`🔥 连续 ${sk} 天`:'🎯 开始第一次记录';
+
+  // PWA guide
+  if(!isStandalone()&&!localStorage.getItem('pwa_dismissed')){
+    document.getElementById('pwaGuide').style.display='block';
+  }
+
+  // Score rows
+  const sr=document.getElementById('srows');sr.innerHTML='';
+  SLOTS.forEach((sl,i)=>{
+    const v=td.e?.[i]||0;
+    sr.innerHTML+=`<div class="sr"><div class="sr-l">${sl.l}<small>${sl.s}</small></div><div class="sr-b">${[1,2,3,4,5].map(l=>`<div class="sb lv${l}${v===l?' sel':''}" data-s="${i}" data-v="${l}" onclick="pick(this)">${l}</div>`).join('')}</div></div>`;
+  });
+
+  // Habits
+  const w=wn(),hl=[...HABITS];
+  if(w>=3)hl.push('守住1个边界');
+  if(w>=4)hl.push('执行if-then');
+  const hEl=document.getElementById('hlist');hEl.innerHTML='';
+  hl.forEach((h,i)=>{
+    const dn2=td.h?.includes(i);
+    hEl.innerHTML+=`<div class="hr"><div class="hc${dn2?' done':''}" data-i="${i}" onclick="tgH(this)"></div><div class="ht${dn2?' done':''}">${h}</div></div>`;
+  });
+}
+
+function pick(el){el.parentElement.querySelectorAll('.sb').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');}
+function tgH(el){el.classList.toggle('done');el.nextElementSibling.classList.toggle('done');}
+
+function saveQ(){
+  const d=ld(),t=ts();if(!d.logs)d.logs={};
+  const e={};
+  document.querySelectorAll('.sb.sel').forEach(b=>{e[b.dataset.s]=parseInt(b.dataset.v)});
+  const h=[];document.querySelectorAll('.hc.done').forEach(b=>h.push(parseInt(b.dataset.i)));
+  d.logs[t]={e,h,ts:Date.now()};
+  d.streak=calcS(d);
+  if(dn()===27&&h.length>0)d.mt=true;
+  sv(d);
+  const b=document.getElementById('bSave');
+  b.textContent='✓ 已保存';b.classList.add('ok');
+  setTimeout(()=>{b.textContent='保存';b.classList.remove('ok')},1200);
+  toast('✅ 记录成功！');
+}
+
+function calcS(d){
+  let s=0;const dt=new Date();
+  for(let i=0;i<60;i++){
+    const ds=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    if(d.logs?.[ds]&&Object.keys(d.logs[ds].e||{}).length>0){s++;dt.setDate(dt.getDate()-1)}else break;
+  }
+  return s;
+}
+
+// Detail
+function openD(){document.getElementById('qp').classList.add('off');document.getElementById('dv').classList.add('on');rPlan();rHeat();rAch();rRev();rTips();}
+function closeD(){document.getElementById('qp').classList.remove('off');document.getElementById('dv').classList.remove('on');rQP();}
+
+document.querySelectorAll('.dt').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.dt').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.ds').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById('s-'+t.dataset.t).classList.add('on');
+  });
+});
+
+function rPlan(){
+  const el=document.getElementById('s-plan');el.innerHTML='';
+  WK.forEach((w,wi)=>{
+    let h=`<div class="wb"><div class="wb-h"><span class="wb-badge" style="background:${w.b};color:${w.c}">W${wi+1}</span><span class="wb-tt">${w.t} · ${w.s}</span></div>`;
+    w.d.forEach((d2,di)=>{
+      h+=`<div class="wd"><span class="dn" style="background:${w.b};color:${w.c}">D${wi*7+di+1}</span><span class="dt2">${d2.t}<small>${d2.n}</small></span></div>`;
+    });
+    el.innerHTML+=h+'</div>';
+  });
+}
+
+function rHeat(){
+  const d=ld(),el=document.getElementById('s-heat');
+  let h='<div class="cd"><h3>🗓️ 28天热力图</h3><div class="hmg">';
+  for(let i=0;i<28;i++){
+    const dt=new Date(START);dt.setDate(dt.getDate()+i);
+    const ds=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    const l=d.logs?.[ds];let lv=0;
+    if(l&&Object.keys(l.e).length>0){const v=Object.values(l.e);lv=Math.round(v.reduce((a,b)=>a+b,0)/v.length);}
+    h+=`<div class="hmc${ds===ts()?' today':''}" data-l="${lv}"></div>`;
+  }
+  h+='</div></div>';
+
+  // Week bars
+  h+='<div class="cd"><h3>📊 周均精力</h3>';
+  const cc=['#6c5ce7','#00cec9','#fdcb6e','#00b894'];
+  for(let w=0;w<4;w++){
+    let sm=0,cn=0;
+    for(let dd=0;dd<7;dd++){
+      const dt=new Date(START);dt.setDate(dt.getDate()+w*7+dd);
+      const ds=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      const l=d.logs?.[ds];if(l&&Object.keys(l.e).length>0){const v=Object.values(l.e);sm+=v.reduce((a,b)=>a+b,0)/v.length;cn++;}
+    }
+    const avg=cn>0?(sm/cn).toFixed(1):'--';const pct=cn>0?(sm/cn)/5*100:0;
+    h+=`<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:2px"><span>W${w+1}</span><span style="color:${cc[w]};font-weight:700">${avg}</span></div><div style="height:6px;background:var(--card2);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${cc[w]};border-radius:3px;transition:width .5s"></div></div></div>`;
+  }
+  h+='</div>';el.innerHTML=h;
+}
+
+function rAch(){
+  const d=ld();
+  const st={l:Object.values(d.logs||{}).filter(l=>Object.keys(l.e||{}).length>0).length,s:d.streak||calcS(d),r:Object.keys(d.reviews||{}).length,h5:Object.values(d.logs||{}).some(l=>Object.values(l.e||{}).includes(5)),im:false,pf:false,mt:d.mt||false};
+  // improvement
+  const wa=[0,0,0,0];
+  for(let w=0;w<4;w++){let sm=0,cn=0;for(let dd=0;dd<7;dd++){const dt=new Date(START);dt.setDate(dt.getDate()+w*7+dd);const ds=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;const l=d.logs?.[ds];if(l&&Object.keys(l.e).length>0){const v=Object.values(l.e);sm+=v.reduce((a,b)=>a+b,0)/v.length;cn++;} }wa[w]=cn>0?sm/cn:0;}
+  for(let w=1;w<4;w++)if(wa[w]>wa[w-1]&&wa[w]>0)st.im=true;
+  for(let w=0;w<4;w++){let p=true;for(let dd=0;dd<7;dd++){const dt=new Date(START);dt.setDate(dt.getDate()+w*7+dd);const ds=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;const l=d.logs?.[ds];if(!l||Object.keys(l.e).length<4){p=false;break;}}if(p){st.pf=true;break;}}
+
+  const el=document.getElementById('s-ach');
+  let h='<div class="cd"><h3>🏆 成就墙</h3><div class="ag">';
+  ACH.forEach(a=>{const u=a.c(st);h+=`<div class="ai ${u?'ul':'lk'}"><div class="ai-i">${a.i}</div><div class="ai-n">${a.n}</div></div>`;});
+  h+='</div>';
+  let xp=0;st.l>0&&(xp+=10*Object.values(d.logs||{}).filter(l=>Object.keys(l.e).length>0).length);
+  st.r>0&&(xp+=50*st.r);if(st.s>=7)xp+=100;if(st.s>=14)xp+=200;if(st.s>=21)xp+=300;
+  const lv=xp>=1500?4:xp>=800?3:xp>=300?2:1;
+  const ln=['','觉察学徒','调优匠人','边界守卫','精力大师'];
+  h+=`<div style="text-align:center;margin-top:14px"><div style="font-size:1.2rem;font-weight:800">Lv.${lv} ${ln[lv]}</div><div style="color:var(--muted);font-size:.78rem;margin-top:3px">${xp} XP · 连续${st.s}天</div></div></div>`;
+  el.innerHTML=h;
+}
+
+function rRev(){
+  const w=wn(),d=ld(),rv=d.reviews?.[`w${w}`]||{};
+  document.getElementById('s-rev').innerHTML=`<div class="cd"><h3>📝 W${w} 周复盘</h3>
+    <div class="rq"><label>1. 本周精力最高峰时段？</label><textarea id="r1">${rv.q1||''}</textarea></div>
+    <div class="rq"><label>2. 最大精力消耗源？</label><textarea id="r2">${rv.q2||''}</textarea></div>
+    <div class="rq"><label>3. 下周最想调整的一件事？</label><textarea id="r3">${rv.q3||''}</textarea></div>
+    ${w>=2?'<div class="rq"><label>4. 哪些调整改善了精力？</label><textarea id="r4">'+(rv.q4||'')+'</textarea></div>':''}
+    ${w>=3?'<div class="rq"><label>5. 被成功防御的黑洞？</label><textarea id="r5">'+(rv.q5||'')+'</textarea></div>':''}
+    <div style="text-align:center;margin-top:10px"><button class="btn-s" onclick="sRev()">保存复盘</button></div></div>`;
+}
+function sRev(){
+  const d=ld();if(!d.reviews)d.reviews={};const w=wn();
+  d.reviews[`w${w}`]={q1:document.getElementById('r1').value,q2:document.getElementById('r2').value,q3:document.getElementById('r3').value,q4:document.getElementById('r4')?.value||'',q5:document.getElementById('r5')?.value||'',ts:Date.now()};
+  sv(d);toast('✅ 复盘已保存！');
+}
+
+function rTips(){
+  const tips=[
+    {i:'🔊',t:'场景触发音',b:'设3个闹铃不同铃声。7:00快歌=起床光照，13:00白噪=午间恢复，22:30舒缓=数字日落。一周后铃声=自动行动。'},
+    {i:'🫙',t:'弹珠罐子',b:'两个透明罐，一个装30颗弹珠。每天打卡移1颗。物理触觉>数字进度条，亲手放入=真实积累。'},
+    {i:'📸',t:'精力自拍',b:'每天同一角度拍1张。4周后合成延时视频，精神变化冲击力=最强动力。'},
+    {i:'🎮',t:'能量英雄RPG',b:'Lv.1→Lv.4。每天+10XP，周复盘+50XP，7连胜+100XP。本页自动计级！'},
+    {i:'👥',t:'精力战友',b:'每天21:00互发精力评分+1关键词。社交承诺=完成率+65%。'},
+    {i:'🎲',t:'精力盲盒',b:'14张纸条写微奖励，打卡后抽1张。不确定性=多巴胺。'},
+    {i:'🧊',t:'冷水30秒',b:'低谷用冷水洗手30秒。激活潜水反射=浓缩咖啡警觉效果，0卡0依赖。'},
+    {i:'📱',t:'锁屏便签',b:'每周换锁屏：W1"量测不自责🔎" W2"高峰做大事⚙️" W3"守住边界🛡️" W4"自动运转🔩"。每天解锁80+次=免费提醒。'},
+  ];
+  const el=document.getElementById('s-tips');
+  let h='';
+  tips.forEach(t=>{h+=`<div class="cd"><h3>${t.i} ${t.t}</h3><div style="font-size:.82rem;color:var(--muted);line-height:1.6">${t.b}</div></div>`;});
+
+  // iOS快捷指令
+  h+=`<div class="cd" style="border-color:var(--accent)">
+    <h3>📱 iPhone快捷指令（最省力方案）</h3>
+    <div style="font-size:.82rem;color:var(--muted);line-height:1.7">
+      <strong style="color:var(--fg)">说「嘿Siri 精力打分」→ 口述分数 → 自动记录：</strong><br><br>
+      <b style="color:var(--accent2)">快捷指令配置：</b><br>
+      ① 打开「快捷指令」→ 新建<br>
+      ② 添加「要求输入」→ 提示："精力几分(1-5)"<br>
+      ③ 添加「文本」→ <code style="background:var(--card2);padding:1px 5px;border-radius:3px;font-size:.76rem">精力{输入}|{当前时间}</code><br>
+      ④ 添加「追加到文件」→ 文件：<code style="background:var(--card2);padding:1px 5px;border-radius:3px;font-size:.76rem">精力日志.txt</code> (iCloud)<br>
+      ⑤ 添加到Siri → 录制："精力打分"<br><br>
+      <b style="color:var(--accent2)">桌面Widget：</b><br>
+      ⑥ 长按桌面→添加小组件→选「快捷指令」<br>
+      ⑦ 选刚建的"精力打分"→桌面上就有了一键入口<br><br>
+      <b style="color:var(--accent2)">自动提醒：</b><br>
+      ⑧ 快捷指令→自动化→创建个人自动化<br>
+      ⑨ 选「特定时间」→ 9:00/13:00/17:00/21:00<br>
+      ⑩ 动作选「运行快捷指令」→ 选"精力打分"<br><br>
+      <em style="color:var(--green)">4个时间点自动弹出打分，一句话说完=记录完成</em>
+    </div>
+  </div>`;
+
+  // Apple提醒事项方案
+  h+=`<div class="cd" style="border-color:var(--green)">
+    <h3>🔔 最简方案：提醒事项（零配置）</h3>
+    <div style="font-size:.82rem;color:var(--muted);line-height:1.7">
+      不想设快捷指令？用系统自带的就行：<br><br>
+      ① 打开「提醒事项」<br>
+      ② 新建列表「精力打分」<br>
+      ③ 添加4条提醒：<br>
+      　　⬜ 9:00 上午精力几分？<br>
+      　　⬜ 13:00 午后精力几分？<br>
+      　　⬜ 17:00 下午精力几分？<br>
+      　　⬜ 21:00 晚间精力几分？<br>
+      ④ 每条设「每天重复」<br>
+      ⑤ 打开本页，看到提醒→点3秒打分<br><br>
+      <em style="color:var(--green)">系统级推送通知 → 打开页面 → 3秒打分 ← 最稳定可靠</em>
+    </div>
+  </div>`;
+
+  el.innerHTML=h;
+}
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+
+// Init
+rQP();
+
+// Dismiss PWA guide
+document.querySelector('.pwa-guide .dismiss')?.addEventListener('click',()=>{localStorage.setItem('pwa_dismissed','1');});
+</script>
+</body>
+</html>
